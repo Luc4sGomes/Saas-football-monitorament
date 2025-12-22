@@ -10,7 +10,6 @@ import {
   Footprints,
   Goal,
   Moon,
-  PlayCircle,
   Save,
   Shield,
   Trophy,
