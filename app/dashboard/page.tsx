@@ -99,6 +99,7 @@ export default function DashboardPage() {
     if (!user) return;
 
     const savedCompleted = localStorage.getItem("completedWorkouts");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (savedCompleted) setCompleted(JSON.parse(savedCompleted));
 
     const savedSleep = localStorage.getItem("sleepHours");
@@ -574,7 +575,7 @@ export default function DashboardPage() {
                   </h3>
                 </div>
                 <p className="text-lg font-medium text-yellow-100 italic">
-                  "{dailyTip}"
+                  {dailyTip}
                 </p>
               </div>
             </div>
