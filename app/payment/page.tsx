@@ -3,14 +3,32 @@
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, Copy, CreditCard, QrCode } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/app/context/AuthContext';
+import { api } from '@/app/services/api';
 
 export default function PaymentPage() {
     const router = useRouter();
-    const [method, setMethod] = useState<'pix' | 'card'>('pix');
+    const { user, isLoading: authLoading } = useAuth();
+    const [method, setMethod] = useState<'pix' | 'cartao'>('pix');
     const [copied, setCopied] = useState(false);
     const [cardData, setCardData] = useState({ number: '', holder: '', expiry: '', cvv: '' });
+    const [isProcessing, setIsProcessing] = useState(false);
     const pixKey = "14793677452";
+
+    // Redirect if not logged in
+    useEffect(() => {
+        if (!authLoading && !user) {
+            router.push('/login');
+        }
+    }, [authLoading, user, router]);
+
+    // Redirect if already paid
+    useEffect(() => {
+        if (user?.hasPaid) {
+            router.push('/dashboard');
+        }
+    }, [user, router]);
 
     const handleCopy = () => {
         navigator.clipboard.writeText(pixKey);
@@ -18,26 +36,56 @@ export default function PaymentPage() {
         setTimeout(() => setCopied(false), 2000);
     };
 
-    const handlePayment = () => {
-        if (method === 'card') {
+    const handlePayment = async () => {
+        if (!user?.id) {
+            alert('Por favor, logue-se primeiro');
+            router.push('/login');
+            return;
+        }
+
+        if (method === 'cartao') {
             if (!cardData.number || !cardData.holder || !cardData.expiry || !cardData.cvv) {
-                alert("Please fill in all credit card fields.");
+                alert("Por favor, preencha todos os campos do cartão de crédito.");
                 return;
             }
         }
-        // Mock payment verification
-        console.log(`Verifying ${method.toUpperCase()} payment...`);
-        setTimeout(() => {
+
+        setIsProcessing(true);
+
+        try {
+            // Mock payment verification delay
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            // Mark user as paid in backend
+            const updatedUser = await api.markAsPaid(user.id);
+
+            // Update local storage
+            localStorage.setItem('userData', JSON.stringify(updatedUser));
+
+            // Redirect to dashboard
             router.push('/dashboard');
-        }, 1000);
+        } catch (error) {
+            console.error('Erro de pagamento:', error);
+            alert('O processamento do pagamento falhou. Tente novamente.');
+        } finally {
+            setIsProcessing(false);
+        }
     };
+
+    if (authLoading || !user) {
+        return (
+            <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
+                <p className="text-gray-400">Carregando...</p>
+            </div>
+        );
+    }
 
     return (
         <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-6">
             <div className="w-full max-w-md space-y-8">
                 <div className="text-center space-y-2">
-                    <h1 className="text-3xl font-bold">Complete Subscription</h1>
-                    <p className="text-gray-400">Unlock full access for <span className="text-primary font-bold">R$ 100/month</span></p>
+                    <h1 className="text-3xl font-bold">Assinatura completa</h1>
+                    <p className="text-gray-400">Desbloqueie o acesso total por <span className="text-primary font-bold">R$ 129,99/mês</span></p>
                 </div>
 
                 <div className="bg-white/5 p-6 rounded-2xl border border-white/10 space-y-6">
@@ -51,11 +99,11 @@ export default function PaymentPage() {
                             PIX
                         </button>
                         <button
-                            onClick={() => setMethod('card')}
-                            className={`flex-1 py-2 rounded-md text-sm font-medium transition-all ${method === 'card' ? 'bg-primary text-black shadow-lg' : 'text-gray-400 hover:text-white'
+                            onClick={() => setMethod('cartao')}
+                            className={`flex-1 py-2 rounded-md text-sm font-medium transition-all ${method === 'cartao' ? 'bg-primary text-black shadow-lg' : 'text-gray-400 hover:text-white'
                                 }`}
                         >
-                            Credit Card
+                            Cartão de crédito
                         </button>
                     </div>
 
@@ -66,7 +114,7 @@ export default function PaymentPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <p className="text-sm text-gray-400">Pix Key (CPF)</p>
+                                <p className="text-sm text-gray-400">Chave Pix (CPF)</p>
                                 <div className="flex items-center gap-2 bg-black/20 p-3 rounded-lg border border-white/10">
                                     <code className="flex-1 text-lg font-mono">{pixKey}</code>
                                     <button onClick={handleCopy} className="p-2 hover:bg-white/10 rounded-md transition-colors">
@@ -78,7 +126,7 @@ export default function PaymentPage() {
                     ) : (
                         <div className="space-y-4">
                             <div className="space-y-2">
-                                <label className="text-xs text-gray-400 uppercase font-bold">Card Number</label>
+                                <label className="text-xs text-gray-400 uppercase font-bold">Número do cartão</label>
                                 <div className="relative">
                                     <CreditCard className="absolute left-3 top-3 w-5 h-5 text-gray-500" />
                                     <input
@@ -92,7 +140,7 @@ export default function PaymentPage() {
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-xs text-gray-400 uppercase font-bold">Cardholder Name</label>
+                                <label className="text-xs text-gray-400 uppercase font-bold">Nome do Titular do cartão</label>
                                 <input
                                     type="text"
                                     placeholder="YOUR NAME"
@@ -104,7 +152,7 @@ export default function PaymentPage() {
 
                             <div className="flex gap-4">
                                 <div className="space-y-2 flex-1">
-                                    <label className="text-xs text-gray-400 uppercase font-bold">Expiry</label>
+                                    <label className="text-xs text-gray-400 uppercase font-bold">Validade</label>
                                     <input
                                         type="text"
                                         placeholder="MM/YY"
@@ -131,8 +179,9 @@ export default function PaymentPage() {
                         onClick={handlePayment}
                         className="w-full py-6 text-lg font-bold shadow-xl shadow-primary/20"
                         variant="primary"
+                        disabled={isProcessing}
                     >
-                        {method === 'pix' ? "I've made the payment" : "Pay Now"}
+                        {isProcessing ? 'Processando...' : (method === 'pix' ? "Eu já fiz o pagamento" : "Pagar agora")}
                     </Button>
                 </div>
             </div>
