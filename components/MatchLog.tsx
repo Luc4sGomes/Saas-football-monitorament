@@ -148,8 +148,8 @@ export default function MatchLog() {
                         <div key={match.id} className="flex items-center justify-between p-3 bg-white/5 rounded-lg border border-white/5 hover:bg-white/10 transition-colors group">
                             <div className="flex-1">
                                 <div className="flex items-center gap-2 mb-1">
-                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${match.result === 'Win' ? 'bg-green-500/20 text-green-400' :
-                                            match.result === 'Draw' ? 'bg-yellow-500/20 text-yellow-400' :
+                                    <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${match.result === 'Vitória' ? 'bg-green-500/20 text-green-400' :
+                                            match.result === 'Empate' ? 'bg-yellow-500/20 text-yellow-400' :
                                                 'bg-red-500/20 text-red-400'
                                         }`}>
                                         {match.result[0]}
