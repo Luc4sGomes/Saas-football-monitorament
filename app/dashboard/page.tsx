@@ -97,10 +97,6 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
 
-    const savedCompleted = localStorage.getItem("completedWorkouts");
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (savedCompleted) setCompleted(JSON.parse(savedCompleted));
-
     const savedSleep = localStorage.getItem("sleepHours");
     if (savedSleep) setSleepHours(savedSleep);
 
@@ -152,7 +148,7 @@ export default function DashboardPage() {
             {
               id: 5,
               day: "Sexta-feira",
-              activity: "Field - Shooting",
+              activity: "Campo - Tiro Livre",
               type: "field",
               completed: false,
             },
@@ -176,6 +172,28 @@ export default function DashboardPage() {
     };
     fetchWorkouts();
   }, [user]);
+
+  // Filter completed workouts to only include valid IDs from current weeklyPlan
+  useEffect(() => {
+    if (weeklyPlan.length > 0) {
+      const savedCompleted = localStorage.getItem("completedWorkouts");
+      if (savedCompleted) {
+        const savedIds = JSON.parse(savedCompleted);
+        // Get valid IDs from current weekly plan
+        const validIds = weeklyPlan.map(workout => workout.id.toString());
+        // Filter to only include IDs that exist in current weekly plan
+        const filteredCompleted = savedIds.filter((id: string) => validIds.includes(id));
+        setCompleted(filteredCompleted);
+        localStorage.setItem("completedWorkouts", JSON.stringify(filteredCompleted));
+      } else {
+        // Ensure completed is empty if no saved data
+        setCompleted([]);
+      }
+    } else {
+      // If no weekly plan, clear completed
+      setCompleted([]);
+    }
+  }, [weeklyPlan]);
 
   const toggleWorkout = (id: number | string) => {
     const idStr = id.toString();
@@ -223,19 +241,45 @@ export default function DashboardPage() {
   };
 
     const handleFinishDay = () => {
-        const percentage = (completed.length / weeklyPlan.length) * 100;
-        let status: 'green' | 'yellow' | 'red' = 'red';
+        if (weeklyPlan.length === 0) {
+            alert('Não há treinos cadastrados para esta semana.');
+            return;
+        }
 
-        if (percentage === 100) status = 'green';
-        else if (percentage >= 50) status = 'yellow';
-        else if (percentage === 0) status = 'red';
+        // Get valid IDs from current weekly plan
+        const validIds = weeklyPlan.map(workout => workout.id.toString());
+        // Filter completed to only include valid IDs
+        const validCompleted = completed.filter(id => validIds.includes(id));
+        const completedCount = validCompleted.length;
+        const totalCount = weeklyPlan.length;
+        const halfCount = Math.ceil(totalCount / 2);
+        
+        let status: 'green' | 'yellow' | 'red';
+
+        if (completedCount === totalCount) {
+            // Todos os treinos completos = Verde
+            status = 'green';
+        } else if (completedCount >= halfCount) {
+            // Metade ou mais dos treinos completos = Amarelo
+            status = 'yellow';
+        } else {
+            // Abaixo da metade ou nenhum treino = Vermelho
+            status = 'red';
+        }
 
         const today = new Date().toISOString().split('T')[0];
         const newHistory = { ...calendarHistory, [today]: status };
 
         setCalendarHistory(newHistory);
         localStorage.setItem('calendarHistory', JSON.stringify(newHistory));
-        alert(`Day finished! Status: ${status.toUpperCase()}`);
+        
+        const statusMessages = {
+            green: 'Todos os treinos completos! Excelente!',
+            yellow: 'Metade ou mais dos treinos completos. Continue assim!',
+            red: 'Abaixo da metade dos treinos completos. Vamos melhorar!'
+        };
+        
+        alert(statusMessages[status]);
     };
 
     const progress = Math.round((completed.length / weeklyPlan.length) * 100);
@@ -396,10 +440,10 @@ export default function DashboardPage() {
       {/* Logo Section */}
       <div className="flex justify-center mb-6">
         <div className="group relative cursor-pointer">
-          <div className="absolute -inset-1 bg-gradient-to-r from-primary to-purple-600 rounded-lg blur opacity-25 group-hover:opacity-75 transition duration-1000 group-hover:duration-200"></div>
-          <div className="relative flex items-center gap-2 bg-black/40 border border-white/10 px-6 py-2 rounded-full backdrop-blur-md group-hover:scale-105 transition-transform duration-300">
-            <Trophy className="w-5 h-5 text-primary group-hover:text-yellow-400 transition-colors duration-300" />
-            <span className="font-bold text-lg tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-white to-gray-400 group-hover:from-primary group-hover:to-purple-400 transition-all duration-300">
+          <div className="absolute -inset-1 bg-gradient-to-r from-primary via-secondary to-accent rounded-2xl blur opacity-30 group-hover:opacity-50 transition duration-1000"></div>
+          <div className="relative flex items-center gap-3 bg-black/40 border border-white/10 px-8 py-4 rounded-2xl backdrop-blur-md">
+            <Trophy className="w-8 h-8 text-primary" />
+            <span className="font-bold text-2xl tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-white via-primary to-secondary">
               ELITE PRO FUTEBOL
             </span>
           </div>
@@ -682,7 +726,13 @@ export default function DashboardPage() {
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-semibold">Plano desta semana</h2>
             <span className="text-xs text-gray-400">
-              {completed.length}/{weeklyPlan.length} Feito
+              {(() => {
+                // Get valid IDs from current weekly plan
+                const validIds = weeklyPlan.map(workout => workout.id.toString());
+                // Filter completed to only include valid IDs
+                const validCompleted = completed.filter(id => validIds.includes(id));
+                return `${validCompleted.length}/${weeklyPlan.length} Feito`;
+              })()}
             </span>
           </div>
 
