@@ -93,7 +93,6 @@ export default function RegisterPage() {
                             <option value="Goleiro">Goleiro</option>
                             <option value="Lateral">Lateral</option>
                             <option value="Zagueiro">Zagueiro</option>
-                            <option value="ZagueroE">Zagueiro Esquerdo</option>
                             <option value="Volante">Volante</option>
                             <option value="MeioCampo">Meio Campo</option>
                             <option value="Atacante">Atacante</option>

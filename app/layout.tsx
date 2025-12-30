@@ -9,8 +9,13 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Soccer Pro - Player Development",
-  description: "Monitor and assist soccer players in their development.",
+  title: "Elite Pro Futebol",
+  description: "Plataforma completa para desenvolvimento de jogadores de futebol",
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+  },
 };
 
 export default function RootLayout({
