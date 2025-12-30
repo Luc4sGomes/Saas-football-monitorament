@@ -119,7 +119,7 @@ export default function Home() {
 
             {/* CTA Button */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-8">
-              <Link href="/login">
+              <Link href="/register">
                 <Button
                   size="lg"
                   className="group text-lg px-8 py-6 shadow-2xl shadow-primary/30 hover:scale-105 transition-transform"
